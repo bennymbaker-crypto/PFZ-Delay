@@ -1,0 +1,21 @@
+name: PFZ Delay 003
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -File -Filter 'PFZ_Delay_Package_003*.zip' | Select-Object -First 1
+          if (!$zip) { throw 'Upload the Package 003 ZIP to the repository root.' }
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath src
+      - run: cmake -S src/PFZDelay -B build -A x64
+      - run: cmake --build build --config Release --target PFZDelayRoutingTest PFZDelay_VST3 --parallel 2
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PFZ-Delay-003-Windows-x64
+          path: build/PFZDelay_artefacts/Release/VST3/
+          if-no-files-found: error
