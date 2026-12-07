@@ -1,0 +1,22 @@
+name: PFZ Delay 004
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source
+        shell: pwsh
+        run: |
+          $zip = Get-Item -LiteralPath 'PFZ_Delay_Package_004.zip' -ErrorAction Stop
+          if (!$zip) { throw 'Upload the Package 004 ZIP to the repository root.' }
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath src
+      - run: cmake -S src/PFZDelay -B build -A x64 -DPFZ_BUILD_HOST_CHECKS=ON
+      - run: cmake --build build --config Release --target PFZDelayRoutingTest PFZDelayStutterTest PFZDelayHostChecks PFZDelay_VST3 --parallel 2
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PFZ-Delay-004-Windows-x64
+          path: build/PFZDelay_artefacts/Release/VST3/
+          if-no-files-found: error
